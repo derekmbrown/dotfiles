@@ -11,7 +11,9 @@
     "npm:pi-prompt-meter",
     "npm:claudemon",
     "npm:@duarteocarmo/pi-preview",
-    "npm:@duarteocarmo/pi-subagents"
+    "npm:@duarteocarmo/pi-subagents",
+    "git:https://github.com/ayghri/i-have-adhd",
+    "git:https://github.com/obra/superpowers"
   ],
   "warnings": {
     "anthropicExtraUsage": false
@@ -19,11 +21,11 @@
   "enableSkillCommands": true,
   "tuiMode": "fullScreen",
   "showHardwareCursor": true,
-  "lastChangelogVersion": "1.5.2",
+  "lastChangelogVersion": "1.7.0",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
     "{\"source\":\"npm:@aliou/pi-guardrails\",\"scope\":\"user\"}": "0.24.0",
-    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.6.0"
+    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.7.0"
   },
   "terminal": {
     "showTerminalProgress": true
