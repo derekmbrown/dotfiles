@@ -17,6 +17,7 @@ alias gwtls='git worktree list'
 alias gwta='git worktree add'
 alias gwtrm='git worktree remove'
 alias gbr='git branch -r'
+alias gbm='git branch -m'
 alias gpsup='	git push --set-upstream origin $(git_current_branch)'
 
 #tmux
@@ -43,6 +44,7 @@ alias wmo='workmux open'
 alias piu='pi update --all'
 alias piv='pi version'
 alias pic='pi -c'
+alias pil='pi list'
 
 #docker
 alias dup="docker compose up -d --build"
