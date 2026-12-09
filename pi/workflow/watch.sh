@@ -14,7 +14,9 @@
 #        - from a "workflow: generic" line in the ticket's
 #          frontmatter, if there is one, or
 #        - otherwise by asking pi (the "dispatcher").
-#   3. A new Herdr tab opens and runs pi on the ticket. You can use that tab.
+#   3. A new Herdr tab opens and runs pi on the ticket with the instruction
+#      "Ask the herd to do this ticket". The Shepherd extension in that pi
+#      session handles spawning the worker agent(s). You can use that tab.
 #      Exit pi when you are done to finish the run.
 #   4. When pi exits, the log is copied to .pi/inbox/, the ticket goes to
 #      .pi/archive/, the tab is renamed "done-<ticket>", and you get a
@@ -168,7 +170,7 @@ handle_ticket() {
 
   # Pick the instruction that goes to pi with the ticket.
   if [ "$workflow" = "generic" ]; then
-    instruction="Do this ticket yourself in this session. Do not spawn or delegate to other agents, so this run stays in one pane. Report the result. Ticket:"
+    instruction="Ask the herd to do this ticket. Do not call shepherd_close on any agent, and leave every agent open so the user can view it. Report the result. Ticket:"
   else
     # No workflow could be chosen. Send the ticket to the inbox for a person.
     mv "$ticket_path" "$PI_DIR/inbox/$file_name"
