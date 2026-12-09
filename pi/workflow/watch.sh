@@ -192,10 +192,15 @@ handle_ticket() {
   # Step 4: when pi exits, copy the log to the inbox, archive the ticket,
   # relabel the tab as done, and send a notification. The tab stays open so
   # you can still read it.
-  finish_steps="cp '$log_path' '$PI_DIR/inbox/$stem.result.md'; mv '$ticket_path' '$PI_DIR/archive/$file_name'; mv '$log_path' '$PI_DIR/archive/$stem.log'; herdr tab rename '$tab_id' 'done-$stem' >/dev/null; herdr notification show 'Ticket done: $file_name' --body 'Results are in .pi/inbox/' --position top-right --sound done >/dev/null; echo; echo 'Run finished. Results are in .pi/inbox/. This tab stays open; close it when you are done.'"
+  finish_steps="cp '$log_path' '$PI_DIR/inbox/$stem.result.md'; mv '$ticket_path' '$PI_DIR/archive/$file_name'; mv '$log_path' '$PI_DIR/archive/$stem.log'; mv '$PI_DIR/working/$stem.run.sh' '$PI_DIR/archive/'; herdr tab rename '$tab_id' 'done-$stem' >/dev/null; herdr notification show 'Ticket done: $file_name' --body 'Results are in .pi/inbox/' --position top-right --sound done >/dev/null; echo; echo 'Run finished. Results are in .pi/inbox/. This tab stays open; close it when you are done.'"
 
+  # The full command is long. Terminals reject long typed lines (about 1,024
+  # bytes), so write it to a script file and type only a short command that
+  # runs that file.
   local worker_cmd="bash '$SCRIPT_DIR/worker.sh' '$workflow' '$ticket_path' '$log_path' '$instruction' '$PROJECT'; $finish_steps"
-  herdr pane run "$pane_id" "$worker_cmd" >/dev/null
+  local run_path="$PI_DIR/working/$stem.run.sh"
+  printf '%s\n' "$worker_cmd" > "$run_path"
+  herdr pane run "$pane_id" "bash '$run_path'" >/dev/null
   log "[$file_name] Opened Herdr tab '$tab_name'. Use it to talk to pi."
 }
 
