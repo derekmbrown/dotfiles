@@ -13,6 +13,7 @@
     "npm:@aliou/pi-guardrails",
     "npm:@duarteocarmo/pi-preview",
     "npm:@gotgenes/pi-anthropic-auth",
+    "npm:pi-fabric",
     "git:https://github.com/ayghri/i-have-adhd",
     "git:https://github.com/hasit/pi-community-themes",
     "git:https://github.com/obra/superpowers"
