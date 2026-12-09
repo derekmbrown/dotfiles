@@ -129,7 +129,11 @@ git commit -m "feat(pi-workflow): dispatcher prompt template"
 
 - [ ] **Step 1: Write the failing test with stubs**
 
-Test puts stub `pi` and `tmux` executables first on `PATH`. The stub `pi` prints `WORKFLOW: review`; the stub `tmux` appends its arguments to `$tmp/tmux.log`. Assertions: ticket moved to `working/`, `tmux.log` contains `wf-review`, outbox empty. Second case: stub `pi` prints `WORKFLOW: bogus`; assert ticket in `inbox/`, `inbox/<stem>.note.md` exists, `tmux.log` absent or empty.
+Test puts stub `pi` and `tmux` executables first on `PATH`. The stub `pi` prints `WORKFLOW: review`; the stub `tmux` appends its arguments to `$tmp/tmux.log`. Assertions: ticket moved to `working/`, `tmux.log` contains `wf-review`, outbox empty.
+
+Case 2 (unknown name): stub `pi` prints `WORKFLOW: bogus`; assert ticket in `inbox/`, `inbox/<stem>.note.md` exists, `tmux.log` absent or empty.
+
+Case 3 (dispatcher failure): stub `pi` prints `partial output` and exits 1; assert ticket in `inbox/`, the note contains `partial output`, and `tmux.log` absent or empty.
 
 - [ ] **Step 2: Run test to verify it fails**
 
@@ -170,9 +174,9 @@ git commit -m "feat(pi-workflow): claim, dispatch, and route one ticket"
 
 - [ ] **Step 2: Real end-to-end check**
 
-In a scratch project: `mkdir -p /tmp/wf-e2e && cd /tmp/wf-e2e`, start `bash ~/repos/dotfiles/pi/workflow/watch.sh /tmp/wf-e2e` in one terminal, then in another run `echo "Review this repo" > /tmp/wf-e2e/.pi/outbox/t1.md; mv /tmp/wf-e2e/.pi/outbox/t1.md /tmp/wf-e2e/.pi/outbox/t1.md` (or copy in). Expected: a `wf-review` tmux window appears, `working/t1.log` fills, and the worker's output lands in `inbox/` or `outbox/`.
+In a scratch project: `mkdir -p /tmp/wf-e2e/.pi && cd /tmp/wf-e2e`, start `bash ~/repos/dotfiles/pi/workflow/watch.sh /tmp/wf-e2e` in one terminal, then in another run `echo "Review this repo" > /tmp/wf-e2e/t1.tmp && mv /tmp/wf-e2e/t1.tmp /tmp/wf-e2e/.pi/outbox/t1.md`. Expected: a `wf-review` tmux window appears, `working/t1.log` fills, and the worker's output lands in `inbox/` or `outbox/`.
 
-Note: if the event is missed because the file is moved in with the same name, drop the file in with `cp` instead. Record the behavior in the README.
+Note: writing the file directly into the outbox can fire an event before the content is complete. Writing to a temp name outside the outbox and then `mv`-ing it in avoids that. Record the behavior in the README.
 
 - [ ] **Step 3: Write `pi/workflow/README.md`**
 
