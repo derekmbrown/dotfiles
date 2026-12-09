@@ -20,7 +20,7 @@
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # The project we are watching
-PROJECT="${1:-$PWD}"
+PROJECT="$(cd "${1:-$PWD}" && pwd)"
 PI_DIR="$PROJECT/.pi"
 
 # The cheap model for routing. Leave empty to use pi's default model.
@@ -28,8 +28,25 @@ PI_DIR="$PROJECT/.pi"
 DISPATCH_MODEL="${PI_DISPATCH_MODEL:-}"
 
 # ---------------------------------------------------------------
+# Make sure we are inside tmux
+# ---------------------------------------------------------------
+
+# Worker windows are created with tmux, so the watcher has to run inside a
+# tmux session. If we are not in one, start (or join) a session named after
+# the project, for example "pi-myproject", and run this script there instead.
+if [ -z "${TMUX:-}" ]; then
+  # Session names can't contain "." or ":", so replace them with "_".
+  PROJECT_NAME="$(printf '%s' "$(basename "$PROJECT")" | tr -c 'A-Za-z0-9_-' '_')"
+  exec tmux new-session -A -s "pi-$PROJECT_NAME" "bash '$SCRIPT_DIR/watch.sh' '$PROJECT'"
+fi
+
+# ---------------------------------------------------------------
 # Setup
 # ---------------------------------------------------------------
+
+# The name of the tmux session this watcher is running in.
+# Worker windows are added to this session.
+TMUX_SESSION="$(tmux display-message -p '#S')"
 
 mkdir -p "$PI_DIR/inbox" "$PI_DIR/outbox" "$PI_DIR/working" "$PI_DIR/archive"
 echo "Watching $PI_DIR/outbox (Ctrl-C to stop)"
@@ -96,8 +113,12 @@ handle_ticket() {
   # When the worker finishes, copy its log to the inbox and archive the ticket.
   finish_steps="cp '$log_path' '$PI_DIR/inbox/$stem.result.md'; mv '$ticket_path' '$PI_DIR/archive/$file_name'; mv '$log_path' '$PI_DIR/archive/$stem.log'; mv '$PI_DIR/working/$stem.events.jsonl' '$PI_DIR/archive/'; echo; echo 'Done. Press Enter to close this window.'; read -r _"
 
-  tmux new-window -n "wf-$workflow-$stem" \
+  # New window in the watcher's session, named after the workflow, ticket, and time.
+  # -d keeps your view on the current window instead of switching to the new one.
+  local window_name="$workflow-$stem-$(date +%H%M%S)"
+  tmux new-window -d -t "$TMUX_SESSION" -n "$window_name" \
     "bash '$SCRIPT_DIR/worker.sh' '$workflow' '$ticket_path' '$log_path' '$instruction' '$PROJECT'; $finish_steps"
+  echo "Started tmux window: $window_name"
 }
 
 # ---------------------------------------------------------------
