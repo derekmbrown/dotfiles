@@ -4,6 +4,7 @@ My configuration files.
 
 | Directory | Description |
 |---|---|
+| `herdr/` | Herdr terminal workspace configuration |
 | `git/` | Git configuration |
 | `iterm2/` | iTerm2 preferences |
 | `kb/` | VIA keyboard definition files |

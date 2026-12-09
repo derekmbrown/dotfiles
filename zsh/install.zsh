@@ -17,6 +17,9 @@ link "$REPO_DIR/tmux/tmux.config" "$HOME/.tmux.conf"
 #workmux config
 link "$REPO_DIR/workmux/config.yaml" "$HOME/.config/workmux/config.yaml"
 
+#herdr config
+link "$REPO_DIR/herdr/config.toml" "$HOME/.config/herdr/config.toml"
+
 #iterm2 config
 link "$REPO_DIR/iterm2/profile.json" "$HOME/Library/Application Support/iTerm2/DynamicProfiles/profile.json"
 

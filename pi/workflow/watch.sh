@@ -16,7 +16,9 @@
 #        - otherwise by asking pi (the "dispatcher").
 #   3. A new Herdr tab opens and runs pi on the ticket. You can use that tab.
 #      Exit pi when you are done to finish the run.
-#   4. The log is copied to .pi/inbox/ and the ticket goes to .pi/archive/.
+#   4. When pi exits, the log is copied to .pi/inbox/, the ticket goes to
+#      .pi/archive/, the tab is renamed "done-<ticket>", and you get a
+#      Herdr notification. The tab stays open until you close it.
 #
 # OPTIONS
 #   -h, --help   Show this help and exit.
@@ -79,14 +81,19 @@ if ! herdr status server >/dev/null 2>&1; then
   exit 1
 fi
 
+# Prints a message with the current time, for example "[14:05:09] Got ticket."
+log() {
+  printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"
+}
+
 # ---------------------------------------------------------------
 # Create the folders the watcher uses
 # ---------------------------------------------------------------
 
 mkdir -p "$PI_DIR/inbox" "$PI_DIR/outbox" "$PI_DIR/working" "$PI_DIR/archive"
 
-echo "Ready. Watching: $PI_DIR/outbox"
-echo "Drop a .md ticket into that folder. Press Ctrl-C to stop."
+log "Ready. Watching: $PI_DIR/outbox"
+log "Drop a .md ticket into that folder. Press Ctrl-C to stop."
 echo
 
 # ---------------------------------------------------------------
@@ -145,17 +152,17 @@ handle_ticket() {
   # Step 1: move the ticket out of the outbox so it is only handled once.
   # If the move fails, another copy already took it, so stop here.
   mv "$PI_DIR/outbox/$file_name" "$ticket_path" || return
-  echo "[$file_name] Got ticket."
+  log "[$file_name] Got ticket."
 
   # Step 2: choose the workflow.
   workflow="$(frontmatter_workflow "$ticket_path")"
   if [ -n "$workflow" ]; then
-    echo "[$file_name] Workflow from frontmatter: $workflow"
+    log "[$file_name] Workflow from frontmatter: $workflow"
   else
-    echo "[$file_name] No workflow in frontmatter. Asking pi to pick one..."
+    log "[$file_name] No workflow in frontmatter. Asking pi to pick one..."
     workflow="$(ask_dispatcher "$ticket_path")"
     if [ -n "$workflow" ]; then
-      echo "[$file_name] Workflow picked by pi: $workflow"
+      log "[$file_name] Workflow picked by pi: $workflow"
     fi
   fi
 
@@ -166,26 +173,30 @@ handle_ticket() {
     # No workflow could be chosen. Send the ticket to the inbox for a person.
     mv "$ticket_path" "$PI_DIR/inbox/$file_name"
     echo "Could not pick a workflow. pi said: '$workflow'" > "$PI_DIR/inbox/$stem.note.md"
-    echo "[$file_name] Could not pick a workflow. Moved to inbox/ for a person to check."
+    log "[$file_name] Could not pick a workflow. Moved to inbox/ for a person to check."
     return
   fi
 
-  # Steps 3 and 4: run the work in a new Herdr tab (in the background).
-  # When pi exits, copy the log to the inbox and archive the ticket.
-  finish_steps="cp '$log_path' '$PI_DIR/inbox/$stem.result.md'; mv '$ticket_path' '$PI_DIR/archive/$file_name'; mv '$log_path' '$PI_DIR/archive/$stem.log'; echo; echo 'Run finished. Results are in .pi/inbox/.'"
-
+  # Step 3: open a new Herdr tab (in the background) for this ticket.
   # The tab is named after the workflow, ticket, and time.
   local tab_name="$workflow-$stem-$(date +%H%M%S)"
-  local worker_cmd="bash '$SCRIPT_DIR/worker.sh' '$workflow' '$ticket_path' '$log_path' '$instruction' '$PROJECT'; $finish_steps"
-  local pane_id
-  pane_id="$(herdr tab create --cwd "$PROJECT" --label "$tab_name" --no-focus \
-    | jq -r '.result.root_pane.pane_id')" || return
+  local tab_json tab_id pane_id
+  tab_json="$(herdr tab create --cwd "$PROJECT" --label "$tab_name" --no-focus)" || return
+  tab_id="$(printf '%s' "$tab_json" | jq -r '.result.tab.tab_id')"
+  pane_id="$(printf '%s' "$tab_json" | jq -r '.result.root_pane.pane_id')"
   if [ -z "$pane_id" ] || [ "$pane_id" = "null" ]; then
     echo "[$file_name] Error: could not create a Herdr tab. Is the Herdr server running?" >&2
     return
   fi
+
+  # Step 4: when pi exits, copy the log to the inbox, archive the ticket,
+  # relabel the tab as done, and send a notification. The tab stays open so
+  # you can still read it.
+  finish_steps="cp '$log_path' '$PI_DIR/inbox/$stem.result.md'; mv '$ticket_path' '$PI_DIR/archive/$file_name'; mv '$log_path' '$PI_DIR/archive/$stem.log'; herdr tab rename '$tab_id' 'done-$stem' >/dev/null; herdr notification show 'Ticket done: $file_name' --body 'Results are in .pi/inbox/' --position top-right --sound done >/dev/null; echo; echo 'Run finished. Results are in .pi/inbox/. This tab stays open; close it when you are done.'"
+
+  local worker_cmd="bash '$SCRIPT_DIR/worker.sh' '$workflow' '$ticket_path' '$log_path' '$instruction' '$PROJECT'; $finish_steps"
   herdr pane run "$pane_id" "$worker_cmd" >/dev/null
-  echo "[$file_name] Opened Herdr tab '$tab_name'. Use it to talk to pi."
+  log "[$file_name] Opened Herdr tab '$tab_name'. Use it to talk to pi."
 }
 
 # ---------------------------------------------------------------
