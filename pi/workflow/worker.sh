@@ -39,7 +39,7 @@ START_TIME=$(date +%s)
 } > "$LOG_PATH"
 
 # ---------------------------------------------------------------
-# Step 2: open pi with the ticket
+# Step 2: open pi with the ticket, in this tab
 # ---------------------------------------------------------------
 
 # Work inside the project so pi sees its files.

@@ -1,7 +1,7 @@
 # Pi ticket workflow
 
 Drop a ticket into a project's `.pi/outbox/` folder. The watcher picks a
-workflow for it and runs that workflow in a new Herdr tab.
+workflow for it and opens a Herdr tab for that workflow. Agents it spawns open as more tabs in the same workspace.
 
 ## Folders
 

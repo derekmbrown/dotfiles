@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# watch.sh: waits for tickets and sends each one to pi in its own Herdr tab.
+# watch.sh: waits for tickets. Each ticket opens a Herdr tab with a pi session
+# that works on it. Agents that pi spawns open as more tabs in the same workspace.
 #
 # HOW TO USE IT
 #   1. Start Herdr (run `herdr` in a terminal) so the Herdr server is running.
@@ -14,13 +15,13 @@
 #        - from a "workflow: generic" line in the ticket's
 #          frontmatter, if there is one, or
 #        - otherwise by asking pi (the "dispatcher").
-#   3. A new Herdr tab opens and runs pi on the ticket with the instruction
-#      "Ask the herd to do this ticket". The Shepherd extension in that pi
-#      session handles spawning the worker agent(s). You can use that tab.
-#      Exit pi when you are done to finish the run.
-#   4. When pi exits, the log is copied to .pi/inbox/, the ticket goes to
-#      .pi/archive/, the tab is renamed "done-<ticket>", and you get a
-#      Herdr notification. The tab stays open until you close it.
+#   3. A new Herdr tab opens with pi working on the ticket, using the
+#      instruction "Ask the herd to do this ticket". The Shepherd extension
+#      spawns the agents, and each one opens as its own tab in the same
+#      workspace. You can use any of these tabs.
+#   4. When you exit the main pi session, the log is copied to .pi/inbox/, the
+#      ticket goes to .pi/archive/, the tab is renamed "done-<ticket>", and you
+#      get a Herdr notification. The tab stays open until you close it.
 #
 # OPTIONS
 #   -h, --help   Show this help and exit.
@@ -73,6 +74,7 @@ check_tool() {
 }
 
 check_tool herdr "Install Herdr from https://herdr.dev, then open it once."
+
 check_tool pi    "Install pi (the coding agent), then try again."
 check_tool fswatch "Install it with: brew install fswatch"
 check_tool jq    "Install it with: brew install jq"
@@ -179,31 +181,31 @@ handle_ticket() {
     return
   fi
 
-  # Step 3: open a new Herdr tab (in the background) for this ticket.
-  # The tab is named after the workflow, ticket, and time.
+  # Step 3: open a new Herdr tab for this ticket. The tab is named after the
+  # workflow, ticket, and time. It is created in the background (no focus).
   local tab_name="$workflow-$stem-$(date +%H%M%S)"
   local tab_json tab_id pane_id
   tab_json="$(herdr tab create --cwd "$PROJECT" --label "$tab_name" --no-focus)" || return
   tab_id="$(printf '%s' "$tab_json" | jq -r '.result.tab.tab_id')"
   pane_id="$(printf '%s' "$tab_json" | jq -r '.result.root_pane.pane_id')"
   if [ -z "$pane_id" ] || [ "$pane_id" = "null" ]; then
-    echo "[$file_name] Error: could not create a Herdr tab. Is the Herdr server running?" >&2
+    log "[$file_name] Error: could not create a Herdr tab. Is the Herdr server running?"
     return
   fi
 
-  # Step 4: when pi exits, copy the log to the inbox, archive the ticket,
-  # relabel the tab as done, and send a notification. The tab stays open so
-  # you can still read it.
-  finish_steps="cp '$log_path' '$PI_DIR/inbox/$stem.result.md'; mv '$ticket_path' '$PI_DIR/archive/$file_name'; mv '$log_path' '$PI_DIR/archive/$stem.log'; mv '$PI_DIR/working/$stem.run.sh' '$PI_DIR/archive/'; herdr tab rename '$tab_id' 'done-$stem' >/dev/null; herdr notification show 'Ticket done: $file_name' --body 'Results are in .pi/inbox/' --position top-right --sound done >/dev/null; echo; echo 'Run finished. Results are in .pi/inbox/. This tab stays open; close it when you are done.'"
+  # Step 4: when the main pi session exits, copy the log to the inbox, archive
+  # the ticket, relabel the tab as done, and send a notification. The tab stays
+  # open so you can still read it.
+  local run_path="$PI_DIR/working/$stem.run.sh"
+  local finish_steps="cp '$log_path' '$PI_DIR/inbox/$stem.result.md'; mv '$ticket_path' '$PI_DIR/archive/$file_name'; mv '$log_path' '$PI_DIR/archive/$stem.log'; mv '$run_path' '$PI_DIR/archive/'; herdr tab rename '$tab_id' 'done-$stem' >/dev/null; herdr notification show 'Ticket done: $file_name' --body 'Results are in .pi/inbox/' --position top-right --sound done >/dev/null; echo; echo 'Run finished. Results are in .pi/inbox/. This tab stays open; close it when you are done.'"
 
   # The full command is long. Terminals reject long typed lines (about 1,024
   # bytes), so write it to a script file and type only a short command that
   # runs that file.
   local worker_cmd="bash '$SCRIPT_DIR/worker.sh' '$workflow' '$ticket_path' '$log_path' '$instruction' '$PROJECT'; $finish_steps"
-  local run_path="$PI_DIR/working/$stem.run.sh"
   printf '%s\n' "$worker_cmd" > "$run_path"
   herdr pane run "$pane_id" "bash '$run_path'" >/dev/null
-  log "[$file_name] Opened Herdr tab '$tab_name'. Use it to talk to pi."
+  log "[$file_name] Opened Herdr tab '$tab_name' for the main prompt. Shepherd agents open as tabs beside it."
 }
 
 # ---------------------------------------------------------------
