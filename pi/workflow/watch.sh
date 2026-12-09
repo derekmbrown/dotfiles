@@ -170,7 +170,7 @@ handle_ticket() {
 
   # Pick the instruction that goes to pi with the ticket.
   if [ "$workflow" = "generic" ]; then
-    instruction="Ask the herd to do this ticket. Do not call shepherd_close on any agent, and leave every agent open so the user can view it. Report the result. Ticket:"
+    instruction="Ask the herd to do this ticket. Spawn every agent in a new Herdr tab (placement \"tab\"). Do not call shepherd_close on any agent, and leave every agent open so the user can view it. Report the result. Ticket:"
   else
     # No workflow could be chosen. Send the ticket to the inbox for a person.
     mv "$ticket_path" "$PI_DIR/inbox/$file_name"
