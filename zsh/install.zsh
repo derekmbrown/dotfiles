@@ -25,4 +25,8 @@ link "$REPO_DIR/pi/skills" "$HOME/.pi/agent/skills"
 link "$REPO_DIR/pi/extensions" "$HOME/.pi/agent/extensions"
 link "$REPO_DIR/pi/settings.json" "$HOME/.pi/agent/settings.json"
 
+#mcp config
+# link "$REPO_DIR/pi/mcp.json" "$HOME/.config/mcp/mcp.json"
+# link "$REPO_DIR/pi/mcp.json" "$HOME/.pi/agent/mcp.json"
+
 echo "Configs linked."

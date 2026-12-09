@@ -6,7 +6,6 @@
   "packages": [
     "npm:claudemon",
     "npm:pi-btw",
-    "npm:pi-mcp-adapter",
     "npm:pi-prompt-meter",
     "npm:pi-subagents-lite",
     "npm:pi-web-access",
@@ -32,8 +31,5 @@
   },
   "terminal": {
     "showTerminalProgress": true
-  },
-  "extensions": [
-    "-builtin:mcp"
-  ]
+  }
 }
