@@ -1,67 +1,105 @@
 #!/usr/bin/env bash
-# Watches a project's .pi/outbox folder.
+# watch.sh: waits for tickets and sends each one to pi in its own Herdr tab.
 #
-# When you put a ticket (a .md file) in the outbox:
-#   1. The ticket is moved to .pi/working/
-#   2. A dispatcher reads it and picks a workflow ("review" or "generic")
-#   3. The workflow runs in a new tmux window
-#   4. When it finishes, the result goes to .pi/inbox/ and the ticket
-#      is moved to .pi/archive/
+# HOW TO USE IT
+#   1. Start Herdr (run `herdr` in a terminal) so the Herdr server is running.
+#   2. In a regular terminal, run:
+#        pi/workflow/watch.sh /path/to/your/project
+#      Leave this terminal open. Press Ctrl-C to stop watching.
+#   3. Put a ticket (a .md file) into <project>/.pi/outbox/.
 #
-# Usage:
-#   watch.sh [project_dir]
-#   (project_dir defaults to the folder you are in)
+# WHAT HAPPENS TO A TICKET
+#   1. The ticket moves from .pi/outbox/ to .pi/working/.
+#   2. The workflow is chosen:
+#        - from a "workflow: generic" line in the ticket's
+#          frontmatter, if there is one, or
+#        - otherwise by asking pi (the "dispatcher").
+#   3. A new Herdr tab opens and runs pi on the ticket. You can use that tab.
+#      Exit pi when you are done to finish the run.
+#   4. The log is copied to .pi/inbox/ and the ticket goes to .pi/archive/.
+#
+# OPTIONS
+#   -h, --help   Show this help and exit.
+#
+# ENVIRONMENT
+#   PI_DISPATCH_MODEL   Model for the dispatcher (optional). Leave unset to use
+#                       pi's default model.
+
+set -u
+
+# ---------------------------------------------------------------
+# Help
+# ---------------------------------------------------------------
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+  awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"
+  exit 0
+fi
 
 # ---------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------
 
-# Where this script lives (so we can find worker.sh and dispatch.md)
+# The folder this script lives in. worker.sh and dispatch.md are found here.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# The project we are watching
+# The project to watch. Uses the folder you run from if you don't give one.
+if [ ! -d "${1:-$PWD}" ]; then
+  echo "Error: project folder not found: ${1:-$PWD}" >&2
+  echo "Run with --help to see how to use this script." >&2
+  exit 1
+fi
 PROJECT="$(cd "${1:-$PWD}" && pwd)"
 PI_DIR="$PROJECT/.pi"
 
-# The cheap model for routing. Leave empty to use pi's default model.
-# You can override it with: PI_DISPATCH_MODEL=some-model watch.sh
+# The model used to pick a workflow when a ticket has no frontmatter.
 DISPATCH_MODEL="${PI_DISPATCH_MODEL:-}"
 
 # ---------------------------------------------------------------
-# Make sure we are inside tmux
+# Check that everything needed is installed and running
 # ---------------------------------------------------------------
 
-# Worker windows are created with tmux, so the watcher has to run inside a
-# tmux session. If we are not in one, start (or join) a session named after
-# the project, for example "pi-myproject", and run this script there instead.
-if [ -z "${TMUX:-}" ]; then
-  # Session names can't contain "." or ":", so replace them with "_".
-  PROJECT_NAME="$(printf '%s' "$(basename "$PROJECT")" | tr -c 'A-Za-z0-9_-' '_')"
-  exec tmux new-session -A -s "pi-$PROJECT_NAME" "bash '$SCRIPT_DIR/watch.sh' '$PROJECT'"
+check_tool() {
+  local tool="$1" hint="$2"
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "Error: '$tool' is not installed or not on your PATH." >&2
+    echo "       $hint" >&2
+    exit 1
+  fi
+}
+
+check_tool herdr "Install Herdr from https://herdr.dev, then open it once."
+check_tool pi    "Install pi (the coding agent), then try again."
+check_tool fswatch "Install it with: brew install fswatch"
+check_tool jq    "Install it with: brew install jq"
+
+if ! herdr status server >/dev/null 2>&1; then
+  echo "Error: the Herdr server is not running." >&2
+  echo "       Start Herdr by running 'herdr' in a terminal, then try again." >&2
+  exit 1
 fi
 
 # ---------------------------------------------------------------
-# Setup
+# Create the folders the watcher uses
 # ---------------------------------------------------------------
-
-# The name of the tmux session this watcher is running in.
-# Worker windows are added to this session.
-TMUX_SESSION="$(tmux display-message -p '#S')"
 
 mkdir -p "$PI_DIR/inbox" "$PI_DIR/outbox" "$PI_DIR/working" "$PI_DIR/archive"
-echo "Watching $PI_DIR/outbox (Ctrl-C to stop)"
+
+echo "Ready. Watching: $PI_DIR/outbox"
+echo "Drop a .md ticket into that folder. Press Ctrl-C to stop."
+echo
 
 # ---------------------------------------------------------------
-# Step 2: ask the dispatcher which workflow to use
+# Picking a workflow
 # ---------------------------------------------------------------
 
-# Prints the workflow name (for example "review"), or nothing if
-# the dispatcher's answer was not understood.
+# Asks pi which workflow fits the ticket. Prints "generic",
+# or nothing if pi's answer was not understood.
 ask_dispatcher() {
   local ticket_path="$1"
   local reply_path="${ticket_path%.md}.dispatch.txt"
 
-  # Run pi and save everything it says to a file, so we can look at it later.
+  # Save everything pi says to a file so you can read it later.
   # "< /dev/null" stops pi from waiting for keyboard input.
   if [ -n "$DISPATCH_MODEL" ]; then
     pi --print --model "$DISPATCH_MODEL" \
@@ -73,12 +111,28 @@ ask_dispatcher() {
       "Ticket: $(cat "$ticket_path")" < /dev/null > "$reply_path" 2>&1
   fi
 
-  # Find the line that starts with "WORKFLOW: " and keep only the name.
+  # Pick out the line that starts with "WORKFLOW: " and keep just the name.
   grep '^WORKFLOW: ' "$reply_path" | head -1 | sed 's/^WORKFLOW: //; s/ *$//'
 }
 
+# Reads "workflow: <name>" from the ticket's frontmatter. Frontmatter is the
+# block between the first two "---" lines at the top of the file.
+# Prints the name, or nothing if the line is missing or the name is unknown.
+frontmatter_workflow() {
+  local ticket_path="$1" value
+  value="$(awk '
+    NR == 1 && $0 != "---" { exit }
+    NR > 1 && $0 == "---" { exit }
+    NR > 1 && /^workflow:[ \t]*/ { sub(/^workflow:[ \t]*/, ""); sub(/[ \t]+$/, ""); print; exit }
+  ' "$ticket_path")"
+  case "$value" in
+    generic) printf '%s\n' "$value" ;;
+    *) ;;
+  esac
+}
+
 # ---------------------------------------------------------------
-# Steps 1-4: handle one ticket
+# Handling one ticket
 # ---------------------------------------------------------------
 
 handle_ticket() {
@@ -88,50 +142,62 @@ handle_ticket() {
   local log_path="$PI_DIR/working/$stem.log"
   local workflow instruction finish_steps
 
-  # Step 1: move the ticket out of the outbox, so it is only handled once.
-  # If the move fails, someone else already took it. Stop here.
+  # Step 1: move the ticket out of the outbox so it is only handled once.
+  # If the move fails, another copy already took it, so stop here.
   mv "$PI_DIR/outbox/$file_name" "$ticket_path" || return
-  echo "Got ticket: $file_name. Asking dispatcher..."
+  echo "[$file_name] Got ticket."
 
-  # Step 2: ask the dispatcher
-  workflow="$(ask_dispatcher "$ticket_path")"
-  echo "Dispatcher picked: '$workflow'"
-
-  # Choose the instruction for the workflow
-  if [ "$workflow" = "review" ]; then
-    instruction="Review this ticket:"
-  elif [ "$workflow" = "generic" ]; then
-    instruction="Do this ticket:"
+  # Step 2: choose the workflow.
+  workflow="$(frontmatter_workflow "$ticket_path")"
+  if [ -n "$workflow" ]; then
+    echo "[$file_name] Workflow from frontmatter: $workflow"
   else
-    # Nothing matched. Send the ticket to the inbox so a human can look at it.
+    echo "[$file_name] No workflow in frontmatter. Asking pi to pick one..."
+    workflow="$(ask_dispatcher "$ticket_path")"
+    if [ -n "$workflow" ]; then
+      echo "[$file_name] Workflow picked by pi: $workflow"
+    fi
+  fi
+
+  # Pick the instruction that goes to pi with the ticket.
+  if [ "$workflow" = "generic" ]; then
+    instruction="Do this ticket yourself in this session. Do not spawn or delegate to other agents, so this run stays in one pane. Report the result. Ticket:"
+  else
+    # No workflow could be chosen. Send the ticket to the inbox for a person.
     mv "$ticket_path" "$PI_DIR/inbox/$file_name"
-    echo "Could not route this ticket. Dispatcher said: '$workflow'" > "$PI_DIR/inbox/$stem.note.md"
+    echo "Could not pick a workflow. pi said: '$workflow'" > "$PI_DIR/inbox/$stem.note.md"
+    echo "[$file_name] Could not pick a workflow. Moved to inbox/ for a person to check."
     return
   fi
 
-  # Step 3 and 4: run the worker in a new tmux window.
-  # When the worker finishes, copy its log to the inbox and archive the ticket.
-  finish_steps="cp '$log_path' '$PI_DIR/inbox/$stem.result.md'; mv '$ticket_path' '$PI_DIR/archive/$file_name'; mv '$log_path' '$PI_DIR/archive/$stem.log'; mv '$PI_DIR/working/$stem.events.jsonl' '$PI_DIR/archive/'; echo; echo 'Done. Press Enter to close this window.'; read -r _"
+  # Steps 3 and 4: run the work in a new Herdr tab (in the background).
+  # When pi exits, copy the log to the inbox and archive the ticket.
+  finish_steps="cp '$log_path' '$PI_DIR/inbox/$stem.result.md'; mv '$ticket_path' '$PI_DIR/archive/$file_name'; mv '$log_path' '$PI_DIR/archive/$stem.log'; echo; echo 'Run finished. Results are in .pi/inbox/.'"
 
-  # New window in the watcher's session, named after the workflow, ticket, and time.
-  # -d keeps your view on the current window instead of switching to the new one.
-  local window_name="$workflow-$stem-$(date +%H%M%S)"
-  tmux new-window -d -t "$TMUX_SESSION" -n "$window_name" \
-    "bash '$SCRIPT_DIR/worker.sh' '$workflow' '$ticket_path' '$log_path' '$instruction' '$PROJECT'; $finish_steps"
-  echo "Started tmux window: $window_name"
+  # The tab is named after the workflow, ticket, and time.
+  local tab_name="$workflow-$stem-$(date +%H%M%S)"
+  local worker_cmd="bash '$SCRIPT_DIR/worker.sh' '$workflow' '$ticket_path' '$log_path' '$instruction' '$PROJECT'; $finish_steps"
+  local pane_id
+  pane_id="$(herdr tab create --cwd "$PROJECT" --label "$tab_name" --no-focus \
+    | jq -r '.result.root_pane.pane_id')" || return
+  if [ -z "$pane_id" ] || [ "$pane_id" = "null" ]; then
+    echo "[$file_name] Error: could not create a Herdr tab. Is the Herdr server running?" >&2
+    return
+  fi
+  herdr pane run "$pane_id" "$worker_cmd" >/dev/null
+  echo "[$file_name] Opened Herdr tab '$tab_name'. Use it to talk to pi."
 }
 
 # ---------------------------------------------------------------
-# Main loop: wait for new files in the outbox
+# Main loop: wait for new tickets in the outbox
 # ---------------------------------------------------------------
 
-# fswatch prints the path of each changed file, ending each path with a
-# special "null" character (-0), so file names with spaces still work.
+# fswatch reports each changed file. Paths end with a "null" character (-0),
+# so file names with spaces still work.
 fswatch -0 "$PI_DIR/outbox" | while IFS= read -r -d '' changed_path; do
-  # Only handle .md files
   case "$changed_path" in
     *.md)
-      # Skip events for files that were already moved out of the outbox
+      # Skip events for files that were already moved out of the outbox.
       if [ -f "$changed_path" ]; then
         handle_ticket "$(basename "$changed_path")"
       fi

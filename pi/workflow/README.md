@@ -1,7 +1,7 @@
 # Pi ticket workflow
 
 Drop a ticket into a project's `.pi/outbox/` folder. The watcher picks a
-workflow for it and runs that workflow in a new tmux window.
+workflow for it and runs that workflow in a new Herdr tab.
 
 ## Folders
 
@@ -24,7 +24,7 @@ Each log in `.pi/working/` (and later `archive/`) has a header and footer with t
 
     pi/workflow/watch.sh /path/to/project
 
-You need `fswatch`, `tmux`, and `pi` installed.
+You need `fswatch`, `jq`, `herdr` (server running), and `pi` installed.
 
 To use a cheaper model for routing, set `PI_DISPATCH_MODEL` first:
 
@@ -35,4 +35,17 @@ To use a cheaper model for routing, set `PI_DISPATCH_MODEL` first:
 1. In `watch.sh`, add a branch to the first `case` that sets the instruction for the worker, for example `summarize) instruction="Summarize this ticket:" ;;`.
 2. In `dispatch.md`, add a line describing it, so the dispatcher can pick it.
 
-Two workflows exist now: `review` (reviews the ticket's files) and `generic` (does whatever the ticket asks, and is the fallback when nothing else fits).
+Only one workflow exists right now: `generic` (does whatever the ticket asks). It is also the fallback when the dispatcher runs.
+
+## Picking a workflow with frontmatter
+
+Add a `workflow:` line to the ticket's frontmatter to skip the dispatcher model call:
+
+```
+---
+workflow: generic
+---
+Please review ticket TCSS-18445 in Jira.
+```
+
+Use `generic`. If the line is missing or the name is unknown, the dispatcher decides as before.

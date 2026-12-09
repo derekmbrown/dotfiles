@@ -5,10 +5,7 @@ Rules:
 - Do not do the ticket's work yourself.
 
 Workflows:
-- review: the ticket asks you to review, check, or proofread something (code, files, text)
-- generic: anything else. Use this when no other workflow fits.
+- generic: the only workflow available right now. Use it for every ticket.
 
 Your reply must be exactly one line and nothing else:
-WORKFLOW: review
-or
 WORKFLOW: generic
