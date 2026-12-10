@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # worker.sh: runs one ticket in an interactive pi session and records the run.
 #
-# You don't need to run this yourself. watch.sh runs it in a Herdr tab.
+# You don't need to run this yourself. watch.sh runs it in a Rex tab.
 #
 # WHAT IT DOES
 #   1. Writes a header to the log (workflow, ticket, start time).
