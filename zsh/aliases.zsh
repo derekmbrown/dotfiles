@@ -55,3 +55,6 @@ alias ofd='open . -a Finder'
 #misc
 alias zsrc='source ~/.zshrc'
 alias tmsrc='tmux source-file ~/.tmux.conf'
+
+#micro
+alias mic='micro'

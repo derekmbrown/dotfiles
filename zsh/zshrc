@@ -9,6 +9,7 @@ zsh-autosuggestions
 zsh-syntax-highlighting
 fzf
 macos
+colorize
 )
 
 source $ZSH/oh-my-zsh.sh

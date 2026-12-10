@@ -5,14 +5,12 @@
   "defaultThinkingLevel": "low",
   "packages": [
     "npm:claudemon",
-    "npm:pi-btw",
     "npm:pi-prompt-meter",
-    "npm:pi-subagents-lite",
     "npm:pi-web-access",
     "npm:@aliou/pi-guardrails",
     "npm:@duarteocarmo/pi-preview",
     "npm:@gotgenes/pi-anthropic-auth",
-    "npm:@luminascale/shepherd",
+    "npm:pi-rex-adapter",
     "git:https://github.com/ayghri/i-have-adhd",
     "git:https://github.com/hasit/pi-community-themes",
     "git:https://github.com/obra/superpowers"
@@ -28,7 +26,7 @@
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
     "{\"source\":\"npm:@aliou/pi-guardrails\",\"scope\":\"user\"}": "0.24.1",
     "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.7.0",
-    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1"
+    "{\"source\":\"npm:pi-pier\",\"scope\":\"user\"}": "0.7.0"
   },
   "terminal": {
     "showTerminalProgress": true

@@ -1,7 +1,7 @@
 # Pi ticket workflow
 
 Drop a ticket into a project's `.pi/outbox/` folder. The watcher picks a
-workflow for it and opens a Herdr tab for that workflow. Agents it spawns open as more tabs in the same workspace.
+workflow for it and opens a tab in a Rex session for that workflow. Agents it spawns open as more panes in Rex tabs, via the subagent tool.
 
 ## Folders
 
@@ -24,7 +24,7 @@ Each log in `.pi/working/` (and later `archive/`) has a header and footer with t
 
     pi/workflow/watch.sh /path/to/project
 
-You need `fswatch`, `jq`, `herdr` (server running), and `pi` installed.
+You need `fswatch`, `jq`, `rex` (with the Rex server running), and `pi` installed. Each project gets one Rex session named `watch-<folder>`; open it in the Rex app to see the tabs.
 
 To use a cheaper model for routing, set `PI_DISPATCH_MODEL` first:
 
