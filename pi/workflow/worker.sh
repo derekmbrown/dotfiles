@@ -1,83 +1,85 @@
 #!/usr/bin/env bash
-# worker.sh: runs one ticket in an interactive pi session and records the run.
+# worker.sh: runs one ticket in pi, in a Rex tab. watch.sh starts it.
+# Exit pi (/quit or Ctrl-D) when done. Then it saves the log to inbox/,
+# moves the ticket to archive/, and keeps the tab open.
 #
-# You don't need to run this yourself. watch.sh runs it in a Rex tab.
-#
-# WHAT IT DOES
-#   1. Writes a header to the log (workflow, ticket, start time).
-#   2. Opens pi in this tab with the ticket as the first message.
-#      You can talk to pi here. Exit pi (type /quit or press Ctrl-D) to finish.
-#   3. Writes a footer to the log (finish time, duration, exit code).
-#   4. Adds one line to .pi/archive/runs.csv.
-#
-# Usage: worker.sh <workflow> <ticket_path> <log_path> <instruction> <project_dir>
+# Usage: worker.sh <ticket_path> <project_dir>
+
+set -u
+
+TICKET_PATH="${1:?usage: worker.sh <ticket_path> <project_dir>}"
+PROJECT_DIR="${2:?usage: worker.sh <ticket_path> <project_dir>}"
+
+TICKET="$(basename "$TICKET_PATH")"
+STEM="${TICKET%.md}"
+PI_DIR="$PROJECT_DIR/.pi"
+LOG_PATH="$PI_DIR/working/$STEM.log"
+RUNS_CSV="$PI_DIR/archive/runs.csv"
+
+INSTRUCTION="Use the subagent tool for each agent. Leave all agents open. Ticket:"
 
 # ---------------------------------------------------------------
-# The five values watch.sh passes in
-# ---------------------------------------------------------------
-
-WORKFLOW_NAME="$1"      # for example "generic"
-TICKET_PATH="$2"        # the ticket file, for example .pi/working/t1.md
-LOG_PATH="$3"           # where the log is saved, for example .pi/working/t1.log
-INSTRUCTION="$4"        # the instruction that goes to pi before the ticket
-PROJECT_DIR="$5"        # the project folder
-
-RUNS_CSV="$PROJECT_DIR/.pi/archive/runs.csv"
-
-# ---------------------------------------------------------------
-# Step 1: write the log header
+# 1. Log header
 # ---------------------------------------------------------------
 
 START_TIME=$(date +%s)
+PROMPT="$INSTRUCTION $(cat "$TICKET_PATH")"
 
+# %q writes the exact command in a form you can copy and run again.
 {
-  echo "workflow:     $WORKFLOW_NAME"
-  echo "ticket:       $(basename "$TICKET_PATH")"
-  echo "ticket words: $(wc -w < "$TICKET_PATH" | tr -d ' ')"
-  echo "started:      $(date '+%Y-%m-%d %H:%M:%S')"
+  echo "ticket:   $TICKET"
+  echo "started:  $(date '+%Y-%m-%d %H:%M:%S')"
+  printf 'command:  pi %q\n' "$PROMPT"
   echo "---"
 } > "$LOG_PATH"
 
 # ---------------------------------------------------------------
-# Step 2: open pi with the ticket, in this tab
+# 2. Run pi
 # ---------------------------------------------------------------
 
-# Work inside the project so pi sees its files.
-cd "$PROJECT_DIR" || { echo "Error: cannot open project folder: $PROJECT_DIR" >&2; exit 1; }
+cd "$PROJECT_DIR" || { echo "Error: cannot open $PROJECT_DIR" >&2; exit 1; }
 
-echo "============================================================"
-echo " Workflow: $WORKFLOW_NAME"
-echo " Ticket:   $(basename "$TICKET_PATH")"
-echo " pi is starting with the ticket. Talk to it here."
-echo " When you are finished, exit pi (type /quit or press Ctrl-D)."
-echo "============================================================"
+echo "Ticket: $TICKET"
+echo "pi is starting with the ticket. Talk to it here."
+echo "When you are finished, exit pi (type /quit or press Ctrl-D)."
 echo
 
-pi "$INSTRUCTION $(cat "$TICKET_PATH")"
+pi "$PROMPT"
 EXIT_CODE=$?
 
 # ---------------------------------------------------------------
-# Step 3: write the log footer
+# 3. Log footer and runs.csv
 # ---------------------------------------------------------------
 
-END_TIME=$(date +%s)
-DURATION=$((END_TIME - START_TIME))
+DURATION=$(( $(date +%s) - START_TIME ))
 
 {
   echo "---"
-  echo "finished:     $(date '+%Y-%m-%d %H:%M:%S')"
-  echo "duration:     ${DURATION}s"
-  echo "exit code:    $EXIT_CODE"
-  echo "log words:    $(wc -w < "$LOG_PATH" | tr -d ' ')"
+  echo "finished: $(date '+%Y-%m-%d %H:%M:%S')"
+  echo "duration: ${DURATION}s"
+  echo "exit code: $EXIT_CODE"
 } >> "$LOG_PATH"
-
-# ---------------------------------------------------------------
-# Step 4: add a line to runs.csv
-# ---------------------------------------------------------------
 
 # Create the file with a header row the first time.
 if [ ! -f "$RUNS_CSV" ]; then
-  echo "finished,ticket,workflow,duration_s,exit_code" > "$RUNS_CSV"
+  echo "finished,ticket,duration_s,exit_code" > "$RUNS_CSV"
 fi
+echo "$(date '+%Y-%m-%d %H:%M:%S'),$TICKET,$DURATION,$EXIT_CODE" >> "$RUNS_CSV"
 
-echo "$(date '+%Y-%m-%d %H:%M:%S'),$(basename "$TICKET_PATH"),$WORKFLOW_NAME,$DURATION,$EXIT_CODE" >> "$RUNS_CSV"
+# ---------------------------------------------------------------
+# 4. Save the result and clean up
+# ---------------------------------------------------------------
+
+cp "$LOG_PATH" "$PI_DIR/inbox/$STEM.result.md" || echo "Error: could not save the result to inbox/." >&2
+mv "$TICKET_PATH" "$PI_DIR/archive/$TICKET" || echo "Error: could not move the ticket to archive/." >&2
+mv "$LOG_PATH" "$PI_DIR/archive/$STEM.log" || echo "Error: could not move the log to archive/." >&2
+
+osascript -e 'display notification "Results are in .pi/inbox/" with title "Ticket done"' >/dev/null 2>&1
+
+# ---------------------------------------------------------------
+# 5. Keep the tab open
+# ---------------------------------------------------------------
+
+echo
+echo "Done. Results are in .pi/inbox/. This tab stays open; close it when you are finished."
+exec "$SHELL"
