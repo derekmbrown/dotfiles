@@ -16,10 +16,12 @@ alias gwt='git worktree list'
 alias gwtls='git worktree list'
 alias gwta='git worktree add'
 alias gwtrm='git worktree remove'
-alias gbr='git branch -r'
+alias gbr='git branch --remotes'
 alias gbm='git branch -m'
 alias gpsup='	git push --set-upstream origin $(git_current_branch)'
 alias gclean='git clean --interactive -d'
+alias gcf='git config --list'
+alias 'gpf!'='git push --force'
 
 #tmux
 alias ta='tmux attach -t'
