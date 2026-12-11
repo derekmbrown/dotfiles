@@ -17,9 +17,6 @@ link "$REPO_DIR/tmux/tmux.config" "$HOME/.tmux.conf"
 #workmux config
 link "$REPO_DIR/workmux/config.yaml" "$HOME/.config/workmux/config.yaml"
 
-#herdr config
-link "$REPO_DIR/herdr/config.toml" "$HOME/.config/herdr/config.toml"
-
 #iterm2 config
 link "$REPO_DIR/iterm2/profile.json" "$HOME/Library/Application Support/iTerm2/DynamicProfiles/profile.json"
 
@@ -30,5 +27,6 @@ link "$REPO_DIR/pi/settings.json" "$HOME/.pi/agent/settings.json"
 
 #rex config
 link "$REPO_DIR/rex/rex.json" "$HOME/.pi/agent/rex.json"
+link "$REPO_DIR/rex/init.lua" "$HOME/.config/rex/init.lua"
 
 echo "Configs linked."

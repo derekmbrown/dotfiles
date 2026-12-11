@@ -13,21 +13,21 @@
     "npm:pi-rex-adapter",
     "git:https://github.com/ayghri/i-have-adhd",
     "git:https://github.com/hasit/pi-community-themes",
-    "git:https://github.com/obra/superpowers"
   ],
   "warnings": {
     "anthropicExtraUsage": false
   },
   "enableSkillCommands": true,
-  "tuiMode": "regular",
+  "tuiMode": "fullScreen",
   "showHardwareCursor": true,
-  "lastChangelogVersion": "1.9.0",
+  "lastChangelogVersion": "1.9.1",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
     "{\"source\":\"npm:@aliou/pi-guardrails\",\"scope\":\"user\"}": "0.24.1",
-    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.8.0"
+    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.9.0",
   },
   "terminal": {
     "showTerminalProgress": true
-  }
+  },
+  "radiusIntroShown": true
 }

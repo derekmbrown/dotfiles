@@ -13,8 +13,8 @@
   "workbench.editor.empty.hint": "hidden",
   "workbench.colorTheme": "GitHub Dark Default",
   // editor settings
-  "editor.fontSize": 16,
-  "editor.fontFamily": "Fira Code",
+  "editor.fontSize": 15,
+  "editor.fontFamily": "Menlo",
   "editor.fontLigatures": true,
   "editor.mouseWheelZoom": false,
   "editor.wordWrap": "on",

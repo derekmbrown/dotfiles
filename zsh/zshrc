@@ -8,7 +8,6 @@ plugins=(z
 zsh-autosuggestions
 zsh-syntax-highlighting
 fzf
-macos
 colorize
 )
 
