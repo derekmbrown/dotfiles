@@ -19,6 +19,7 @@ alias gwtrm='git worktree remove'
 alias gbr='git branch -r'
 alias gbm='git branch -m'
 alias gpsup='	git push --set-upstream origin $(git_current_branch)'
+alias gclean='git clean --interactive -d'
 
 #tmux
 alias ta='tmux attach -t'
@@ -53,8 +54,8 @@ alias dup="docker compose up -d --build"
 alias ofd='open . -a Finder'
 
 #misc
-alias zsrc='source ~/.zshrc'
-alias tmsrc='tmux source-file ~/.tmux.conf'
+alias zsource='source ~/.zshrc'
+alias tmsource='tmux source-file ~/.tmux.conf'
 
 #micro
 alias mic='micro'
