@@ -5,12 +5,12 @@
   "defaultThinkingLevel": "low",
   "packages": [
     "npm:claudemon",
+    "npm:pi-footer",
     "npm:pi-prompt-meter",
     "npm:pi-web-access",
     "npm:@aliou/pi-guardrails",
     "npm:@duarteocarmo/pi-preview",
     "npm:@gotgenes/pi-anthropic-auth",
-    "npm:pi-footer",
     "git:https://github.com/ayghri/i-have-adhd",
     "git:https://github.com/hasit/pi-community-themes"
   ],
