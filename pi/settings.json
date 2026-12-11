@@ -7,6 +7,7 @@
     "npm:claudemon",
     "npm:pi-footer",
     "npm:pi-prompt-meter",
+    "npm:pi-subagents-lite",
     "npm:pi-web-access",
     "npm:@aliou/pi-guardrails",
     "npm:@duarteocarmo/pi-preview",
