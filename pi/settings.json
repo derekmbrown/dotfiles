@@ -10,7 +10,7 @@
     "npm:@aliou/pi-guardrails",
     "npm:@duarteocarmo/pi-preview",
     "npm:@gotgenes/pi-anthropic-auth",
-    "npm:pi-rex-adapter",
+    "npm:pi-footer",
     "git:https://github.com/ayghri/i-have-adhd",
     "git:https://github.com/hasit/pi-community-themes"
   ],
@@ -24,7 +24,8 @@
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
     "{\"source\":\"npm:@aliou/pi-guardrails\",\"scope\":\"user\"}": "0.24.1",
-    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.9.0"
+    "{\"source\":\"npm:@gotgenes/pi-anthropic-auth\",\"scope\":\"user\"}": "3.9.0",
+    "{\"source\":\"npm:pi-footer\",\"scope\":\"user\"}": "0.5.1"
   },
   "terminal": {
     "showTerminalProgress": true
