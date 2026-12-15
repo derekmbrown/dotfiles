@@ -1,0 +1,6 @@
+{
+  "maxConcurrent": 4,
+  "placement": "tab",
+  "keepOpen": true,
+  "keepRunsForDays": 30
+}

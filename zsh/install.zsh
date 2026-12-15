@@ -24,6 +24,7 @@ link "$REPO_DIR/iterm2/profile.json" "$HOME/Library/Application Support/iTerm2/D
 link "$REPO_DIR/pi/skills" "$HOME/.pi/agent/skills"
 link "$REPO_DIR/pi/extensions" "$HOME/.pi/agent/extensions"
 link "$REPO_DIR/pi/settings.json" "$HOME/.pi/agent/settings.json"
+link "$REPO_DIR/pi/subagents/config.json" "$HOME/.pi/agent/subagents/config.json"
 
 #rex config
 link "$REPO_DIR/rex/rex.json" "$HOME/.pi/agent/rex.json"
